@@ -428,6 +428,50 @@ class TrackTest extends TestCase
             ->assertJsonFragment(['status' => TrackStatus::Expired->value]);
     }
 
+    public function test_status_activates_immediately_at_midnight_in_positive_offset_timezone(): void
+    {
+        // User is in UTC+3 (Africa/Addis_Ababa). At 00:05 local time on Nov 28,
+        // it is still Nov 27 21:05 UTC, so the track must already be active.
+        Carbon::setTestNow(Carbon::create(2026, 11, 27, 21, 5, 0, 'UTC'));
+        try {
+            [$user, $token] = $this->actingAsUser('Africa/Addis_Ababa');
+            $track = Track::factory()->create([
+                'user_id'       => $user->id,
+                'start_date'    => '2026-11-28',
+                'duration_days' => 7,
+            ]);
+
+            $this->withHeaders($this->authHeader($token))
+                ->getJson("/api/tracks/{$track->id}")
+                ->assertOk()
+                ->assertJsonFragment(['status' => TrackStatus::Active->value]);
+        } finally {
+            Carbon::setTestNow();
+        }
+    }
+
+    public function test_status_stays_active_until_midnight_in_negative_offset_timezone(): void
+    {
+        // User is in UTC-5 (America/New_York). At Nov 28 23:55 local time,
+        // it is Nov 29 04:55 UTC, so a 1-day track starting Nov 28 must still be active.
+        Carbon::setTestNow(Carbon::create(2026, 11, 29, 4, 55, 0, 'UTC'));
+        try {
+            [$user, $token] = $this->actingAsUser('America/New_York');
+            $track = Track::factory()->create([
+                'user_id'       => $user->id,
+                'start_date'    => '2026-11-28',
+                'duration_days' => 1,
+            ]);
+
+            $this->withHeaders($this->authHeader($token))
+                ->getJson("/api/tracks/{$track->id}")
+                ->assertOk()
+                ->assertJsonFragment(['status' => TrackStatus::Active->value]);
+        } finally {
+            Carbon::setTestNow();
+        }
+    }
+
     public function test_end_date_is_calculated_correctly(): void
     {
         [$user, $token] = $this->actingAsUser();

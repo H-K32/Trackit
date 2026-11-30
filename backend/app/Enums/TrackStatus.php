@@ -22,16 +22,20 @@ enum TrackStatus: string
         int $durationDays,
         string $timezone = 'UTC',
     ): self {
-        $tz    = new \DateTimeZone($timezone);
-        $today = Carbon::now($tz)->startOfDay();
-        $start = Carbon::parse($startDate, $tz)->startOfDay();
-        $end   = $start->copy()->addDays($durationDays - 1)->endOfDay();
+        $tz = new \DateTimeZone($timezone);
+        $todayDate = Carbon::now($tz)->toDateString();
+        $startDateStr = $startDate instanceof \DateTimeInterface
+            ? $startDate->format('Y-m-d')
+            : Carbon::parse($startDate)->toDateString();
+        $endDateStr = Carbon::createFromFormat('!Y-m-d', $startDateStr, $tz)
+            ->addDays($durationDays - 1)
+            ->toDateString();
 
-        if ($today->lt($start)) {
+        if ($todayDate < $startDateStr) {
             return self::Upcoming;
         }
 
-        if ($today->gt($end)) {
+        if ($todayDate > $endDateStr) {
             return self::Expired;
         }
 
