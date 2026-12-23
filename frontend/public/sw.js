@@ -1,4 +1,4 @@
-const CACHE_NAME = 'trackit-shell-v1';
+const CACHE_NAME = 'trackit-shell-v2';
 
 self.addEventListener('install', () => {
   self.skipWaiting();
@@ -21,7 +21,13 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Network-first for HTML/assets so deployed updates appear immediately
+  // Never serve stale index.html / navigation pages from cache
+  if (request.mode === 'navigate') {
+    event.respondWith(fetch(request, { cache: 'no-store' }));
+    return;
+  }
+
+  // Network-first for static assets
   event.respondWith(
     fetch(request)
       .then((response) => {
