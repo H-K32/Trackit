@@ -141,7 +141,6 @@ export function Analytics() {
           <div>
             <p className="eyebrow">INSIGHTS</p>
             <h1>Analytics</h1>
-            <p className="muted">Track your consistency and performance.</p>
           </div>
         </header>
         <div className="panel" style={{ textAlign: 'center', padding: '60px 20px' }}>
@@ -171,7 +170,6 @@ export function Analytics() {
           <div>
             <p className="eyebrow">INSIGHTS</p>
             <h1>Analytics</h1>
-            <p className="muted">Track your consistency and performance.</p>
           </div>
         </header>
         <div className="panel" style={{ textAlign: 'center', padding: '40px 20px' }}>
@@ -191,7 +189,6 @@ export function Analytics() {
           <div>
             <p className="eyebrow">INSIGHTS</p>
             <h1>Analytics</h1>
-            <p className="muted">Track your consistency and performance.</p>
           </div>
         </header>
         <div className="panel" style={{ textAlign: 'center', padding: '60px 20px' }}>
@@ -233,7 +230,6 @@ export function Analytics() {
         <div>
           <p className="eyebrow">INSIGHTS</p>
           <h1>Analytics</h1>
-          <p className="muted">Track your consistency and performance.</p>
         </div>
 
         {/* Track Selector Dropdown */}

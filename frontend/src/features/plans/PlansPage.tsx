@@ -467,9 +467,6 @@ export function PlansPage() {
         <div>
           <p className="eyebrow">PLANNER &amp; NOTES</p>
           <h1>Plans</h1>
-          <p className="muted">
-            Jot down your plan for tomorrow, organize today&apos;s notes, or save quick ideas.
-          </p>
         </div>
 
         <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>

@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react'
 import type { FormEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { CalendarDays, ChevronRight, Clock3, Plus, RotateCcw, Target } from 'lucide-react'
+import { CalendarDays, ChevronRight, Plus, RotateCcw } from 'lucide-react'
 import { getTracks, createTrack } from '../../api/tracks.ts'
 import type { TrackItem } from '../../api/tracks.ts'
 import { getTrackCalendar } from '../../api/dailyLogs.ts'
@@ -200,6 +200,7 @@ export function Dashboard() {
   const [error, setError] = useState<string | null>(null)
   const [modalOpen, setModalOpen] = useState(false)
   const [streakBuddiesOpen, setStreakBuddiesOpen] = useState(false)
+  const [trackTab, setTrackTab] = useState<'active' | 'expired'>('active')
 
   const loadTrackCalendar = (trackList: TrackItem[]) => {
     const active = trackList.find((t) => t.status === 'active') || (trackList.length > 0 ? trackList[0] : null)
@@ -257,7 +258,10 @@ export function Dashboard() {
 
   const userDisplayName = user?.name || 'there'
   const activeCount = tracks.filter((t) => t.status === 'active').length
-  const activeTrack = tracks.find((t) => t.status === 'active') || (tracks.length > 0 ? tracks[0] : null)
+  const activeOrUpcomingTracks = tracks.filter((t) => t.status !== 'expired')
+  const expiredTracks = tracks.filter((t) => t.status === 'expired')
+  const visibleTracks = trackTab === 'active' ? activeOrUpcomingTracks : expiredTracks
+  const activeTrack = tracks.find((t) => t.status === 'active') || (activeOrUpcomingTracks.length > 0 ? activeOrUpcomingTracks[0] : null)
   const greeting = getGreeting(user?.timezone)
   const today = getTodayInTimezone(user?.timezone)
 
@@ -287,7 +291,6 @@ export function Dashboard() {
         <div>
           <p className="eyebrow">YOUR WORKSPACE</p>
           <h1>{greeting}, {userDisplayName}</h1>
-          <p className="muted">Turn ambitious goals into a clear daily practice.</p>
         </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
           <StreakBuddiesButton onClick={() => setStreakBuddiesOpen(true)} />
@@ -299,13 +302,37 @@ export function Dashboard() {
       </header>
 
       <section>
-        <div className="section-heading">
+        <div className="section-heading" style={{ flexWrap: 'wrap', gap: '10px' }}>
           <div>
             <h2>My Tracks</h2>
             <p>
               {activeCount} active track{activeCount === 1 ? '' : 's'} (of {tracks.length} total)
             </p>
           </div>
+          {tracks.length > 0 && (
+            <div className="plans-filters" role="tablist" aria-label="Track status filter">
+              <button
+                type="button"
+                role="tab"
+                aria-selected={trackTab === 'active'}
+                className={`plans-filter-pill ${trackTab === 'active' ? 'active' : ''}`}
+                onClick={() => setTrackTab('active')}
+              >
+                <span>Active</span>
+                <span style={{ opacity: 0.75, fontSize: '11px' }}>{activeOrUpcomingTracks.length}</span>
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={trackTab === 'expired'}
+                className={`plans-filter-pill ${trackTab === 'expired' ? 'active' : ''}`}
+                onClick={() => setTrackTab('expired')}
+              >
+                <span>Expired</span>
+                <span style={{ opacity: 0.75, fontSize: '11px' }}>{expiredTracks.length}</span>
+              </button>
+            </div>
+          )}
         </div>
 
         {loading ? (
@@ -340,9 +367,22 @@ export function Dashboard() {
             <strong>No tracks yet</strong>
             <small>Click to create your first track</small>
           </button>
+        ) : visibleTracks.length === 0 ? (
+          <div className="panel" style={{ textAlign: 'center', padding: '28px 18px' }}>
+            <p className="muted" style={{ margin: trackTab === 'active' ? '0 0 14px' : 0, fontSize: '13.5px' }}>
+              {trackTab === 'active'
+                ? 'No active or upcoming tracks right now.'
+                : 'No expired tracks yet.'}
+            </p>
+            {trackTab === 'active' && (
+              <button type="button" className="button primary" onClick={() => setModalOpen(true)}>
+                <Plus size={16} /> Create Track
+              </button>
+            )}
+          </div>
         ) : (
           <div className="track-grid">
-            {tracks.map((track) => {
+            {visibleTracks.map((track) => {
               const statusColor =
                 track.status === 'active'
                   ? 'var(--status-completed)'
@@ -353,85 +393,81 @@ export function Dashboard() {
               const overallPct = track.progress ? Math.round(track.progress.overall_percentage) : 0
               const completedDays = track.progress ? track.progress.completed_days : 0
               const totalDays = track.progress ? track.progress.total_days : track.duration_days
-              const today = track.progress?.today
+              const todayProgress = track.progress?.today
 
               return (
                 <article
                   className="track-card"
                   key={track.id}
                   onClick={() => navigate(`/tracks/${track.id}`)}
-                  style={{ cursor: 'pointer' }}
+                  style={{ cursor: 'pointer', padding: '14px 16px' }}
                 >
-                  <div className="track-card-top">
-                    <span className="category">
-                      <Target size={15} /> Track
-                    </span>
-                    <span className="status">
-                      <i
-                        style={{
-                          width: '8px',
-                          height: '8px',
-                          borderRadius: '50%',
-                          display: 'inline-block',
-                          background: statusColor,
-                        }}
-                      />
-                      {formatTrackStatus(track.status, track.start_date)}
-                    </span>
+                  <div
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                      gap: '10px',
+                      marginBottom: '10px',
+                    }}
+                  >
+                    <h3
+                      style={{
+                        margin: 0,
+                        fontSize: '16px',
+                        overflow: 'hidden',
+                        textOverflow: 'ellipsis',
+                        whiteSpace: 'nowrap',
+                        minWidth: 0,
+                      }}
+                    >
+                      {track.name}
+                    </h3>
+
+                    <div style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', flexShrink: 0 }}>
+                      <span className="status" style={{ color: statusColor }}>
+                        <i
+                          style={{
+                            width: '7px',
+                            height: '7px',
+                            borderRadius: '50%',
+                            display: 'inline-block',
+                            background: statusColor,
+                          }}
+                        />
+                        {formatTrackStatus(track.status, track.start_date)}
+                      </span>
+                      <ChevronRight size={16} style={{ color: 'var(--muted)' }} />
+                    </div>
                   </div>
 
-                  <h3>{track.name}</h3>
-                  {track.description && <p className="track-desc">{track.description}</p>}
-
-                  <div className="track-meta">
-                    <span>
-                      <CalendarDays size={15} />
-                      {formatYmd(track.start_date)} – {formatYmd(track.end_date)}
-                    </span>
-                    <span>
-                      <Clock3 size={15} />
-                      {track.duration_days} days
-                    </span>
-                  </div>
-
-                  <div className="progress-row">
-                    <span>Progress</span>
-                    <strong>{overallPct}%</strong>
-                  </div>
                   <div className="progress-track">
                     <span style={{ width: `${Math.min(100, Math.max(0, overallPct))}%` }} />
                   </div>
 
                   <div
                     style={{
-                      marginTop: '12px',
+                      marginTop: '9px',
                       fontSize: '12px',
                       color: 'var(--muted)',
                       display: 'flex',
                       justifyContent: 'space-between',
                       alignItems: 'center',
-                      flexWrap: 'wrap',
-                      gap: '6px',
+                      gap: '8px',
                     }}
                   >
                     <span>
-                      {completedDays} of {totalDays} days completed
+                      <strong style={{ color: 'var(--text)' }}>{overallPct}%</strong> · {completedDays}/{totalDays} days
                     </span>
-                    {today ? (
+                    {todayProgress ? (
                       <span>
-                        Today: <strong style={{ color: 'var(--text)' }}>{today.day_status}</strong> (
-                        {Math.round(today.completion_percentage)}%)
+                        Today: <strong style={{ color: 'var(--text)' }}>{todayProgress.day_status}</strong>
                       </span>
                     ) : track.status === 'upcoming' ? (
-                      <span>Starts {formatYmd(track.start_date)}</span>
+                      <span>{track.duration_days} days</span>
                     ) : (
                       <span>Ended</span>
                     )}
-                  </div>
-
-                  <div className="track-footer" style={{ marginTop: '14px' }}>
-                    <span>Open workspace</span>
-                    <ChevronRight size={18} />
                   </div>
                 </article>
               )

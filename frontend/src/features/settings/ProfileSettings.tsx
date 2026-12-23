@@ -231,7 +231,6 @@ export function ProfileSettings({ mode = 'profile' }: ProfileSettingsProps) {
           <div>
             <p className="eyebrow">ACCOUNT</p>
             <h1>Account Settings</h1>
-            <p className="muted">Manage your profile information and application preferences.</p>
           </div>
           <button
             type="button"
