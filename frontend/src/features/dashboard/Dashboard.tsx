@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react'
 import type { FormEvent } from 'react'
+import { createPortal } from 'react-dom'
 import { useNavigate } from 'react-router-dom'
 import { CalendarDays, ChevronRight, Plus, RotateCcw } from 'lucide-react'
 import { getTracks, createTrack } from '../../api/tracks.ts'
@@ -78,7 +79,7 @@ export function CreateTrackModal({ onClose, onSuccess, userTimezone }: CreateTra
     }
   }
 
-  return (
+  return createPortal(
     <div className="modal-backdrop" onMouseDown={onClose}>
       <div className="modal" onMouseDown={(e) => e.stopPropagation()}>
         <div className="modal-head">
@@ -186,7 +187,8 @@ export function CreateTrackModal({ onClose, onSuccess, userTimezone }: CreateTra
           </div>
         </form>
       </div>
-    </div>
+    </div>,
+    document.body
   )
 }
 

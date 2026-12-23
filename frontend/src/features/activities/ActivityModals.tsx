@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react'
 import type { FormEvent } from 'react'
+import { createPortal } from 'react-dom'
 import { AlertTriangle } from 'lucide-react'
 import {
   getActivityTemplates,
@@ -159,7 +160,7 @@ export function AddActivityModal({
     }
   }
 
-  return (
+  return createPortal(
     <div className="modal-backdrop" onMouseDown={onClose}>
       <div className="modal" onMouseDown={(e) => e.stopPropagation()} style={{ maxWidth: '520px' }}>
         <div className="modal-head">
@@ -357,7 +358,8 @@ export function AddActivityModal({
           </div>
         </form>
       </div>
-    </div>
+    </div>,
+    document.body
   )
 }
 
@@ -449,7 +451,7 @@ export function EditActivityModal({
     }
   }
 
-  return (
+  return createPortal(
     <div className="modal-backdrop" onMouseDown={onClose}>
       <div className="modal" onMouseDown={(e) => e.stopPropagation()} style={{ maxWidth: '520px' }}>
         <div className="modal-head">
@@ -623,7 +625,8 @@ export function EditActivityModal({
           </div>
         </form>
       </div>
-    </div>
+    </div>,
+    document.body
   )
 }
 
@@ -668,7 +671,7 @@ export function DeleteActivityModal({
     }
   }
 
-  return (
+  return createPortal(
     <div className="modal-backdrop" onMouseDown={onClose}>
       <div className="modal" onMouseDown={(e) => e.stopPropagation()} style={{ maxWidth: '440px' }}>
         <div className="modal-head">
@@ -715,6 +718,7 @@ export function DeleteActivityModal({
           </div>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body
   )
 }

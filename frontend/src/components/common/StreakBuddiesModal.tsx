@@ -1,4 +1,5 @@
 import { useEffect } from 'react'
+import { createPortal } from 'react-dom'
 import { Flame, Users, X } from 'lucide-react'
 
 interface StreakBuddiesModalProps {
@@ -21,7 +22,7 @@ export function StreakBuddiesModal({ isOpen, onClose }: StreakBuddiesModalProps)
 
   if (!isOpen) return null
 
-  return (
+  return createPortal(
     <div
       className="modal-backdrop"
       onMouseDown={onClose}
@@ -136,7 +137,8 @@ export function StreakBuddiesModal({ isOpen, onClose }: StreakBuddiesModalProps)
           </div>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body
   )
 }
 

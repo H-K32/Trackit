@@ -179,10 +179,13 @@
 
 /* Base DOM & Typography */
 * { scrollbar-width:thin; scrollbar-color:var(--border) transparent; box-sizing: border-box; }
+:root, html, body {
+  width: 100%;
+  max-width: 100%;
+  overflow-x: clip;
+}
 :root, html { background:var(--midnight) !important; background-color:var(--midnight) !important; color-scheme: var(--color-scheme, dark); }
 body {
-  max-width: 100vw;
-  overflow-x: clip;
   background: var(--glow), var(--midnight);
   color: var(--text);
   min-height: 100vh;
@@ -276,8 +279,8 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,
 }
 
 /* Common Page Layout */
-.page { max-width:1180px; padding:40px 44px 72px; animation:page-in .32s ease both; }
-@keyframes page-in { from { opacity:0; transform:translateY(5px); } to { opacity:1; transform:none; } }
+.page { max-width:1180px; padding:40px 44px 72px; animation:page-in .22s ease; }
+@keyframes page-in { from { opacity:0; } to { opacity:1; } }
 .page-header,.workspace-header,.detail-header { margin-bottom:32px; }
 .eyebrow { color:var(--accent)!important; font-size:11px!important; font-weight:800; letter-spacing:.12em; text-transform:uppercase; margin-bottom:6px; }
 .page h1,.workspace h1,.detail-page h1 { color:var(--text); font-size:36px; font-weight:750; letter-spacing:-.035em; margin:0 0 8px; }
@@ -356,7 +359,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,
 .modal-backdrop {
   position: fixed;
   inset: 0;
-  z-index: 200;
+  z-index: 300;
   padding: 16px;
   display: grid;
   place-items: center;
@@ -498,7 +501,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,
   body::before { opacity:.06; }
   .app-shell { display:block; min-height:100dvh; }
 
-  /* 1. Mobile Sticky Top Bar */
+  /* 1. Mobile Sticky Top Bar (supports iOS standalone safe-area notch/Dynamic Island) */
   .mobile-top-bar {
     display: flex;
     align-items: center;
@@ -507,8 +510,9 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,
     top: 0;
     left: 0;
     right: 0;
-    height: 56px;
-    padding: 0 16px;
+    width: 100%;
+    height: calc(56px + env(safe-area-inset-top, 0px));
+    padding: env(safe-area-inset-top, 0px) 14px 0;
     background: var(--glass-bg);
     backdrop-filter: blur(20px);
     border-bottom: 1px solid var(--border);
@@ -660,12 +664,20 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,
     color: var(--status-missed) !important;
   }
 
-  /* Content area: top offset for mobile top bar, zero bottom padding needed! */
+  /* Content area: comfortable clearance below mobile top bar */
+  .main,
   .page {
-    padding: calc(68px + env(safe-area-inset-top, 0px)) 16px 36px;
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+  }
+  .page {
+    padding: calc(78px + env(safe-area-inset-top, 0px)) 16px 36px;
   }
   .page h1,.workspace h1,.detail-page h1 { font-size:24px; line-height: 1.2; word-break: break-word; }
-  .page-header,.workspace-header,.detail-header { margin-bottom:18px; }
+  .page-header,.workspace-header,.detail-header { flex-wrap: wrap; gap: 12px; margin-bottom:18px; }
+  .section-heading { flex-wrap: wrap; gap: 10px; }
   .track-grid,.activity-grid,.stats-grid,.bottom-grid,.analytics-stats { grid-template-columns:1fr; gap:10px; }
   .track-card { padding:13px 15px; border-radius: 13px; }
   .bottom-grid { grid-template-columns:1fr; }
@@ -675,19 +687,21 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,
   .chart { height:260px; }
   .form-grid { grid-template-columns: 1fr !important; gap: 10px !important; }
 
-  /* Mobile Modals: compact, centered, above top bar, and never overflowing horizontally */
+  /* Mobile Modals: compact, safely below header/notch, above top bar, and never overflowing horizontally */
   .modal-backdrop {
+    z-index: 300;
     display: flex;
     align-items: flex-start;
     justify-content: center;
-    padding: max(12px, env(safe-area-inset-top, 0px)) 14px max(20px, env(safe-area-inset-bottom, 0px));
+    padding: calc(68px + env(safe-area-inset-top, 0px)) 14px max(24px, env(safe-area-inset-bottom, 0px));
     overflow-y: auto;
     -webkit-overflow-scrolling: touch;
   }
   .modal {
     width: 100%;
     max-width: 390px;
-    max-height: calc(100dvh - 28px);
+    max-height: calc(100dvh - 96px);
+    margin: auto 0;
     padding: 16px 15px;
     border-radius: 15px;
   }
@@ -728,7 +742,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,
 }
 
 @media (max-width: 480px) {
-  .page { padding:calc(64px + env(safe-area-inset-top, 0px)) 14px 32px; }
+  .page { padding: calc(76px + env(safe-area-inset-top, 0px)) 14px 32px; }
   .page h1,.workspace h1,.detail-page h1 { font-size:22px; }
 }
 

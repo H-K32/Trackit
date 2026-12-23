@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef } from 'react'
 import type { FormEvent } from 'react'
+import { createPortal } from 'react-dom'
 import { useParams, useNavigate } from 'react-router-dom'
 import {
   AlertTriangle,
@@ -107,7 +108,7 @@ function EditTrackModal({ track, onClose, onSuccess, userTimezone }: EditTrackMo
     }
   }
 
-  return (
+  return createPortal(
     <div className="modal-backdrop" onMouseDown={onClose}>
       <div className="modal" onMouseDown={(e) => e.stopPropagation()}>
         <div className="modal-head">
@@ -221,7 +222,8 @@ function EditTrackModal({ track, onClose, onSuccess, userTimezone }: EditTrackMo
           </div>
         </form>
       </div>
-    </div>
+    </div>,
+    document.body
   )
 }
 
@@ -247,7 +249,7 @@ function DeleteTrackModal({ trackName, onClose, onConfirm }: DeleteTrackModalPro
     }
   }
 
-  return (
+  return createPortal(
     <div className="modal-backdrop" onMouseDown={onClose}>
       <div className="modal" onMouseDown={(e) => e.stopPropagation()} style={{ maxWidth: '440px' }}>
         <div className="modal-head">
@@ -294,7 +296,8 @@ function DeleteTrackModal({ trackName, onClose, onConfirm }: DeleteTrackModalPro
           </div>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body
   )
 }
 
@@ -329,7 +332,7 @@ function StartTrackModal({
     }
   }
 
-  return (
+  return createPortal(
     <div className="modal-backdrop" onMouseDown={onClose}>
       <div className="modal" onMouseDown={(e) => e.stopPropagation()} style={{ maxWidth: '420px' }}>
         <div className="modal-head">
@@ -373,7 +376,8 @@ function StartTrackModal({
           </div>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body
   )
 }
 
