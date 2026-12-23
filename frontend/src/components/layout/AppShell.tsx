@@ -1,14 +1,16 @@
 import { useState } from 'react'
 import { NavLink, Outlet, useNavigate } from 'react-router-dom'
-import { BarChart3, LayoutDashboard, LogOut, Menu, NotebookPen, Palette, Settings, Target, X } from 'lucide-react'
+import { BarChart3, LayoutDashboard, LogOut, Menu, NotebookPen, Palette, Settings, Target, Users, X } from 'lucide-react'
 import { useAuth } from '../../context/AuthContext'
 import { useTheme } from '../../context/ThemeContext'
+import { StreakBuddiesModal } from '../common/StreakBuddiesModal'
 
 export function AppShell({ onLogout }: { onLogout?: () => void } = {}) {
   const navigate = useNavigate()
   const { user, logout } = useAuth()
   const { currentThemeInfo, cycleTheme } = useTheme()
   const [isMobileDrawerOpen, setIsMobileDrawerOpen] = useState(false)
+  const [streakBuddiesOpen, setStreakBuddiesOpen] = useState(false)
 
   const nav = [
     { to: '/', label: 'Dashboard', icon: LayoutDashboard },
@@ -125,6 +127,26 @@ export function AppShell({ onLogout }: { onLogout?: () => void } = {}) {
               <span>{label}</span>
             </NavLink>
           ))}
+          <button
+            type="button"
+            className="nav-item"
+            onClick={() => {
+              setIsMobileDrawerOpen(false)
+              setStreakBuddiesOpen(true)
+            }}
+            style={{
+              background: 'none',
+              cursor: 'pointer',
+              textAlign: 'left',
+              font: 'inherit',
+              width: '100%',
+            }}
+            title="Streak Buddies (Coming soon)"
+          >
+            <Users size={18} />
+            <span>Streak Buddies</span>
+            <span className="badge-soon" style={{ marginLeft: 'auto' }}>Soon</span>
+          </button>
         </nav>
 
         {/* Secondary Bottom Links & Profile */}
@@ -185,6 +207,11 @@ export function AppShell({ onLogout }: { onLogout?: () => void } = {}) {
       <main className="main">
         <Outlet />
       </main>
+
+      <StreakBuddiesModal
+        isOpen={streakBuddiesOpen}
+        onClose={() => setStreakBuddiesOpen(false)}
+      />
     </div>
   )
 }

@@ -18,6 +18,7 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::patch('/me',    [AuthController::class, 'updateMe']);
 
     Route::apiResource('tracks', TrackController::class);
+    Route::post('tracks/{track}/start', [TrackController::class, 'start']);
     Route::apiResource('plans', PlanController::class);
 
     Route::apiResource('tracks.activities', ActivityController::class)

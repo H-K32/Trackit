@@ -12,11 +12,12 @@ import {
   Clock3,
   Lock,
   Pencil,
+  Play,
   RotateCcw,
   Target,
   Trash2,
 } from 'lucide-react'
-import { getTrack, getTrackProgress, updateTrack, deleteTrack } from '../../api/tracks.ts'
+import { getTrack, getTrackProgress, updateTrack, deleteTrack, startTrack } from '../../api/tracks.ts'
 import type { TrackItem, TrackProgressDetail, UpdateTrackPayload } from '../../api/tracks.ts'
 import { getActivities, formatActivityTarget } from '../../api/activities.ts'
 import type { ActivityItem } from '../../api/activities.ts'
@@ -39,6 +40,7 @@ import {
   formatYmd,
   calculateEndDate,
   getTomorrowInTimezone,
+  getTodayInTimezone,
   formatTrackStatus,
 } from '../../utils/date.ts'
 
@@ -296,6 +298,85 @@ function DeleteTrackModal({ trackName, onClose, onConfirm }: DeleteTrackModalPro
   )
 }
 
+interface StartTrackModalProps {
+  trackName: string
+  durationDays: number
+  todayYmd: string
+  onClose: () => void
+  onConfirm: () => Promise<void>
+}
+
+function StartTrackModal({
+  trackName,
+  durationDays,
+  todayYmd,
+  onClose,
+  onConfirm,
+}: StartTrackModalProps) {
+  const [submitting, setSubmitting] = useState(false)
+  const [error, setError] = useState('')
+
+  const handleStart = async () => {
+    setError('')
+    setSubmitting(true)
+    try {
+      await onConfirm()
+      onClose()
+    } catch (err: unknown) {
+      const apiErr = err as ApiError
+      setError(apiErr.message || 'Failed to start track. Please try again.')
+      setSubmitting(false)
+    }
+  }
+
+  return (
+    <div className="modal-backdrop" onMouseDown={onClose}>
+      <div className="modal" onMouseDown={(e) => e.stopPropagation()} style={{ maxWidth: '420px' }}>
+        <div className="modal-head">
+          <div>
+            <span className="eyebrow">START NOW</span>
+            <h2 style={{ margin: 0 }}>Start Track Today?</h2>
+          </div>
+          <button type="button" className="icon-button" onClick={onClose} aria-label="Close modal">
+            ×
+          </button>
+        </div>
+
+        <div style={{ padding: '12px 0 0' }}>
+          {error && (
+            <div className="auth-alert" role="alert" style={{ marginBottom: '14px' }}>
+              <strong>{error}</strong>
+            </div>
+          )}
+
+          <p style={{ color: 'var(--text)', margin: '0 0 10px', fontSize: '14px', lineHeight: 1.5 }}>
+            Start <strong>{trackName}</strong> today (<strong>{formatYmd(todayYmd)}</strong>) for{' '}
+            <strong>{durationDays}</strong> days?
+          </p>
+          <p style={{ color: 'var(--muted)', margin: '0 0 18px', fontSize: '13px', lineHeight: 1.5 }}>
+            Once started, your track becomes active immediately and all normal rules apply: activities and schedule can no longer be changed, and daily logging opens for today.
+          </p>
+
+          <div className="modal-actions" style={{ justifyContent: 'flex-end', gap: '10px' }}>
+            <button type="button" className="button secondary" onClick={onClose} disabled={submitting}>
+              Cancel
+            </button>
+            <button
+              type="button"
+              className="button primary"
+              onClick={handleStart}
+              disabled={submitting}
+            >
+              <Play size={15} />
+              {submitting ? 'Starting...' : 'Start Today'}
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  )
+}
+
 export function TrackWorkspace() {
   const { trackId } = useParams()
   const navigate = useNavigate()
@@ -325,6 +406,7 @@ export function TrackWorkspace() {
   // Modals state
   const [editTrackOpen, setEditTrackOpen] = useState(false)
   const [deleteTrackOpen, setDeleteTrackOpen] = useState(false)
+  const [startTrackOpen, setStartTrackOpen] = useState(false)
   const [addActivityOpen, setAddActivityOpen] = useState(false)
   const [editingActivity, setEditingActivity] = useState<ActivityItem | null>(null)
   const [deletingActivity, setDeletingActivity] = useState<ActivityItem | null>(null)
@@ -454,6 +536,13 @@ export function TrackWorkspace() {
     if (!trackId) return
     await deleteTrack(trackId)
     navigate('/', { replace: true })
+  }
+
+  const handleTrackStartConfirm = async () => {
+    if (!trackId) return
+    await startTrack(trackId)
+    setSelectedLogDate(getTodayInTimezone(user?.timezone))
+    reloadAll()
   }
 
   const handleActivityCreated = (newActivity: ActivityItem) => {
@@ -627,14 +716,30 @@ export function TrackWorkspace() {
             Delete
           </button>
           {isUpcoming && (
-            <button
-              type="button"
-              className="button primary"
-              onClick={() => setAddActivityOpen(true)}
-            >
-              <CirclePlus size={18} />
-              Add Activity
-            </button>
+            <>
+              <button
+                type="button"
+                className="button secondary"
+                onClick={() => setAddActivityOpen(true)}
+              >
+                <CirclePlus size={18} />
+                Add Activity
+              </button>
+              <button
+                type="button"
+                className="button primary"
+                disabled={activities.length === 0}
+                onClick={() => setStartTrackOpen(true)}
+                title={
+                  activities.length === 0
+                    ? 'Add at least one activity before starting this track'
+                    : 'Start this track today'
+                }
+              >
+                <Play size={16} />
+                Start Track
+              </button>
+            </>
           )}
         </div>
       </header>
@@ -1205,6 +1310,16 @@ export function TrackWorkspace() {
           trackName={track.name}
           onClose={() => setDeleteTrackOpen(false)}
           onConfirm={handleTrackDeleteConfirm}
+        />
+      )}
+
+      {startTrackOpen && (
+        <StartTrackModal
+          trackName={track.name}
+          durationDays={track.duration_days}
+          todayYmd={getTodayInTimezone(userTz)}
+          onClose={() => setStartTrackOpen(false)}
+          onConfirm={handleTrackStartConfirm}
         />
       )}
 

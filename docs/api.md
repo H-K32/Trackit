@@ -389,6 +389,21 @@ Each track includes a `progress` object:
 
 ---
 
+### 3.6 Start Track Today
+- **Method**: `POST`
+- **URL**: `/api/tracks/{track}/start`
+- **Authentication**: Bearer Token
+- **Success Status**: `200 OK`
+- **Notes**: Activates an `upcoming` track immediately by setting `start_date` to today in the user's timezone (`duration_days` is preserved and `end_date` shifts accordingly). Once started, all active-track locks (`track_started`, `activities_locked`, `timezone_locked`) apply.
+- **Error Codes**:
+  - `401 Unauthorized`: Unauthenticated.
+  - `403 Forbidden`: Track belongs to another user.
+  - `404 Not Found`: Track does not exist.
+  - `409 Conflict`: `{"message": "This track has already started.", "code": "track_started"}`
+  - `422 Unprocessable Content`: `{"message": "Add at least one activity before starting this track.", "code": "no_activities"}`
+
+---
+
 ## 4. Activities & Templates Endpoints
 
 ### 4.1 Activity Templates

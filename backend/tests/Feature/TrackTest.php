@@ -612,4 +612,99 @@ class TrackTest extends TestCase
         $growthPerTrack = ($count5 - $count1) / 4;
         $this->assertLessThanOrEqual(1.0, $growthPerTrack, "Growth per track was {$growthPerTrack}, expected <= 1.0");
     }
+
+    // ── start now ─────────────────────────────────────────────────────────────
+
+    public function test_unauthenticated_cannot_start_track(): void
+    {
+        $this->postJson('/api/tracks/1/start')->assertStatus(401);
+    }
+
+    public function test_user_cannot_start_another_users_track(): void
+    {
+        [, $token] = $this->actingAsUser('UTC');
+        $other     = User::factory()->create();
+        $track     = Track::factory()->create([
+            'user_id'    => $other->id,
+            'start_date' => Carbon::tomorrow('UTC')->toDateString(),
+        ]);
+
+        $this->withHeaders($this->authHeader($token))
+            ->postJson("/api/tracks/{$track->id}/start")
+            ->assertStatus(403);
+    }
+
+    public function test_cannot_start_upcoming_track_with_no_activities(): void
+    {
+        [$user, $token] = $this->actingAsUser('UTC');
+        $track = Track::factory()->create([
+            'user_id'    => $user->id,
+            'start_date' => Carbon::tomorrow('UTC')->toDateString(),
+        ]);
+
+        $this->withHeaders($this->authHeader($token))
+            ->postJson("/api/tracks/{$track->id}/start")
+            ->assertStatus(422)
+            ->assertJsonFragment(['code' => 'no_activities']);
+    }
+
+    public function test_cannot_start_already_active_or_expired_track(): void
+    {
+        [$user, $token] = $this->actingAsUser('UTC');
+        $active = Track::factory()->create([
+            'user_id'       => $user->id,
+            'start_date'    => Carbon::now('UTC')->toDateString(),
+            'duration_days' => 5,
+        ]);
+        Activity::factory()->count_type()->create(['track_id' => $active->id]);
+
+        $this->withHeaders($this->authHeader($token))
+            ->postJson("/api/tracks/{$active->id}/start")
+            ->assertStatus(409)
+            ->assertJsonFragment(['code' => 'track_started']);
+    }
+
+    public function test_user_can_start_upcoming_track_today_and_locks_apply(): void
+    {
+        Carbon::setTestNow(Carbon::create(2026, 12, 23, 21, 5, 0, 'UTC'));
+        try {
+            // UTC+3 is already Dec 24 00:05
+            [$user, $token] = $this->actingAsUser('Africa/Addis_Ababa');
+            $track = Track::factory()->create([
+                'user_id'       => $user->id,
+                'start_date'    => '2026-12-25',
+                'duration_days' => 5,
+            ]);
+            Activity::factory()->count_type()->create(['track_id' => $track->id]);
+
+            $response = $this->withHeaders($this->authHeader($token))
+                ->postJson("/api/tracks/{$track->id}/start");
+
+            $response->assertOk()
+                ->assertJsonFragment([
+                    'start_date'    => '2026-12-24',
+                    'end_date'      => '2026-12-28',
+                    'duration_days' => 5,
+                    'status'        => TrackStatus::Active->value,
+                ]);
+
+            // Now locked just like any active track
+            $this->withHeaders($this->authHeader($token))
+                ->postJson("/api/tracks/{$track->id}/activities", [
+                    'name'          => 'Late Activity',
+                    'tracking_type' => 'checkbox',
+                    'daily_target'  => 1,
+                    'is_required'   => true,
+                ])
+                ->assertStatus(409)
+                ->assertJsonFragment(['code' => 'activities_locked']);
+
+            $this->withHeaders($this->authHeader($token))
+                ->patchJson("/api/tracks/{$track->id}", ['duration_days' => 10])
+                ->assertStatus(409)
+                ->assertJsonFragment(['code' => 'track_started']);
+        } finally {
+            Carbon::setTestNow();
+        }
+    }
 }

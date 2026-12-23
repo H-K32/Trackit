@@ -82,6 +82,34 @@ class TrackController extends Controller
         return response()->json(null, 204);
     }
 
+    public function start(Request $request, Track $track): JsonResponse
+    {
+        $this->authorizeTrack($request, $track);
+        $track->load('user');
+
+        if ($track->status !== TrackStatus::Upcoming->value) {
+            return response()->json([
+                'message' => 'This track has already started.',
+                'code'    => 'track_started',
+            ], 409);
+        }
+
+        if ($track->activities()->count() === 0) {
+            return response()->json([
+                'message' => 'Add at least one activity before starting this track.',
+                'code'    => 'no_activities',
+            ], 422);
+        }
+
+        $timezone = $track->user->timezone ?? 'UTC';
+        $today    = Carbon::now($timezone)->toDateString();
+
+        $track->update(['start_date' => $today]);
+        $track->refresh();
+
+        return response()->json($this->format($track));
+    }
+
     private function authorizeTrack(Request $request, Track $track): void
     {
         abort_if($track->user_id !== $request->user()->id, 403);

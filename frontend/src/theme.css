@@ -382,7 +382,11 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,
 .icon-button:hover { color:var(--text); border-color:var(--accent); }
 .modal form { padding:0!important; margin-top:14px; display:grid; gap:14px; }
 .modal label,.form-panel label,.log-panel label { display:grid; gap:6px; color:var(--muted); font-size:12px; font-weight:700; }
-.modal input,.modal textarea,.form-panel input,.form-panel select,.log-panel input,.log-panel textarea {
+.modal input,.modal textarea,.modal select,.form-panel input,.form-panel select,.log-panel input,.log-panel textarea {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
   background: var(--surface);
   border: 1px solid var(--border);
   color: var(--text);
@@ -390,6 +394,15 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,
   padding: 10px 12px;
   font-size: 14px;
   transition: border-color .18s ease,box-shadow .18s ease;
+}
+.modal input[type="date"],.form-panel input[type="date"] {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+}
+.modal textarea {
+  min-height: 64px;
 }
 .modal input:focus,.modal textarea:focus,.form-panel input:focus,.form-panel select:focus,.log-panel input:focus,.log-panel textarea:focus {
   border-color: var(--accent);
@@ -662,21 +675,55 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,
   .chart { height:260px; }
   .form-grid { grid-template-columns: 1fr !important; gap: 10px !important; }
 
-  /* Mobile Modals: open cleanly from top above header so form inputs are immediately visible */
+  /* Mobile Modals: compact, centered, above top bar, and never overflowing horizontally */
   .modal-backdrop {
     display: flex;
     align-items: flex-start;
     justify-content: center;
-    padding: max(12px, env(safe-area-inset-top, 0px)) 12px max(20px, env(safe-area-inset-bottom, 0px));
+    padding: max(12px, env(safe-area-inset-top, 0px)) 14px max(20px, env(safe-area-inset-bottom, 0px));
     overflow-y: auto;
     -webkit-overflow-scrolling: touch;
   }
   .modal {
     width: 100%;
-    max-width: 100%;
-    max-height: calc(100dvh - 24px);
-    padding: 18px 16px;
-    border-radius: 16px;
+    max-width: 390px;
+    max-height: calc(100dvh - 28px);
+    padding: 16px 15px;
+    border-radius: 15px;
+  }
+  .modal-head {
+    margin-bottom: 6px;
+  }
+  .modal-head h2 {
+    font-size: 18px;
+  }
+  .modal form {
+    margin-top: 8px !important;
+    gap: 10px !important;
+  }
+  .modal input,
+  .modal textarea,
+  .modal select {
+    padding: 8px 10px;
+    font-size: 14px;
+  }
+  .modal textarea {
+    min-height: 50px !important;
+  }
+  .modal .form-grid {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) !important;
+    gap: 10px !important;
+  }
+  .modal .end-date {
+    padding: 8px 10px;
+    height: auto;
+    margin-bottom: 4px !important;
+  }
+  .modal .helper-text {
+    margin: 0 0 6px !important;
+  }
+  .modal .modal-actions {
+    margin-top: 4px;
   }
 }
 

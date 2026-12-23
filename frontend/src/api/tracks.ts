@@ -113,3 +113,11 @@ export async function updateTrack(
 export async function deleteTrack(trackId: number | string): Promise<void> {
   return client.delete<void>(`/tracks/${trackId}`)
 }
+
+/**
+ * POST /api/tracks/{track}/start
+ * Activates an upcoming track immediately starting today in the user's timezone.
+ */
+export async function startTrack(trackId: number | string): Promise<TrackItem> {
+  return client.post<TrackItem>(`/tracks/${trackId}/start`)
+}
