@@ -326,7 +326,7 @@ export function TrackCalendar({
             const statusInfo = formatDayStatus(status)
             const isToday = dateStr === today
             const isSelected = dateStr === selectedDate
-            const loggable = checkDateLoggable(dateStr, track.start_date, track.end_date, userTimezone).loggable
+            const loggable = checkDateLoggable(dateStr, track.start_date, track.end_date, userTimezone, track.status).loggable
 
             return (
               <div

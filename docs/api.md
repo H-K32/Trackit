@@ -288,10 +288,11 @@ Each track includes a `progress` object:
   |---|---|---|---|
   | `name` | string | `required`, `string`, `max:255` | Track name |
   | `description` | string | `sometimes`, `nullable`, `string` | Optional description |
-  | `start_date` | string | `required`, `date`, strictly tomorrow or later in user timezone | Track start date (`YYYY-MM-DD`) |
+  | `start_date` | string | `required`, `date`, today or later in user timezone | Track start date (`YYYY-MM-DD`). If set to today, the track stays `upcoming` (`awaiting_start: true`) until `POST /api/tracks/{track}/start` is called |
   | `duration_days` | integer | `required`, `integer`, `min:1` | Total duration in calendar days |
   | `user_id` | any | `prohibited` | Assigned automatically from authenticated user |
   | `status` | any | `prohibited` | Computed dynamically from dates |
+  | `awaiting_start` | any | `prohibited` | Managed automatically from `start_date` and `/start` |
 - **Success Status**: `201 Created`
 - **Example Response**:
 ```json

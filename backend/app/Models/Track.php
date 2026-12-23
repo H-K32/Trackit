@@ -17,13 +17,15 @@ class Track extends Model
         'description',
         'start_date',
         'duration_days',
+        'awaiting_start',
     ];
 
     protected function casts(): array
     {
         return [
-            'start_date'    => 'date',
-            'duration_days' => 'integer',
+            'start_date'     => 'date',
+            'duration_days'  => 'integer',
+            'awaiting_start' => 'boolean',
         ];
     }
 
@@ -46,6 +48,10 @@ class Track extends Model
     /** Date-based status derived from the owning user's timezone. */
     public function getStatusAttribute(): string
     {
+        if ($this->awaiting_start) {
+            return TrackStatus::Upcoming->value;
+        }
+
         $timezone = $this->relationLoaded('user')
             ? $this->user->timezone
             : ($this->user()->value('timezone') ?? 'UTC');

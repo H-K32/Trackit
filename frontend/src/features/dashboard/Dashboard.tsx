@@ -12,7 +12,6 @@ import type { ApiError } from '../../api/client.ts'
 import {
   formatYmd,
   calculateEndDate,
-  getTomorrowInTimezone,
   formatTrackStatus,
   getGreeting,
   getTodayInTimezone,
@@ -27,7 +26,7 @@ interface CreateTrackModalProps {
 }
 
 export function CreateTrackModal({ onClose, onSuccess, userTimezone }: CreateTrackModalProps) {
-  const minStartDate = getTomorrowInTimezone(userTimezone)
+  const minStartDate = getTodayInTimezone(userTimezone)
   const [name, setName] = useState('')
   const [description, setDescription] = useState('')
   const [startDate, setStartDate] = useState(minStartDate)
@@ -49,7 +48,7 @@ export function CreateTrackModal({ onClose, onSuccess, userTimezone }: CreateTra
     }
 
     if (!startDate || startDate < minStartDate) {
-      setFieldErrors({ start_date: [`Start date must be tomorrow (${formatYmd(minStartDate)}) or later.`] })
+      setFieldErrors({ start_date: [`Start date must be today (${formatYmd(minStartDate)}) or later.`] })
       return
     }
 
@@ -168,7 +167,7 @@ export function CreateTrackModal({ onClose, onSuccess, userTimezone }: CreateTra
             className="helper-text"
             style={{ color: 'var(--muted)', display: 'block', margin: '4px 0 16px', fontSize: '12px' }}
           >
-            A track starts the day after it is created, so its activities can be set up first.
+            Set today or a future date. Tracks set for today stay upcoming until you add activities and press Start Track.
           </small>
 
           <div className="end-date" style={{ marginBottom: '20px' }}>
@@ -432,7 +431,7 @@ export function Dashboard() {
                             background: statusColor,
                           }}
                         />
-                        {formatTrackStatus(track.status, track.start_date)}
+                        {formatTrackStatus(track.status, track.start_date, track.awaiting_start)}
                       </span>
                       <ChevronRight size={16} style={{ color: 'var(--muted)' }} />
                     </div>

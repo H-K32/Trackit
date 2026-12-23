@@ -42,6 +42,7 @@ export interface TrackItem {
   end_date: string
   duration_days: number
   status: TrackStatus
+  awaiting_start?: boolean
   created_at: string
   updated_at: string
   progress?: TrackProgressSummary

@@ -92,7 +92,8 @@ export function DailyLogsSection({
     selectedDate,
     track.start_date,
     track.end_date,
-    userTimezone
+    userTimezone,
+    track.status
   )
 
   // Find day summary from calendarDays

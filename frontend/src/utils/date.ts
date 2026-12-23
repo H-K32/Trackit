@@ -111,9 +111,13 @@ export function getTomorrowInTimezone(timezone?: string): string {
  */
 export function formatTrackStatus(
   status: 'upcoming' | 'active' | 'expired' | string,
-  startDate?: string | null
+  startDate?: string | null,
+  awaitingStart?: boolean
 ): string {
   if (status === 'upcoming') {
+    if (awaitingStart) {
+      return 'Ready to start'
+    }
     return startDate ? `Starts ${formatYmd(startDate)}` : 'Upcoming'
   }
   if (status === 'active') {
@@ -129,13 +133,18 @@ export function formatTrackStatus(
  * Check whether a date is within the loggable window:
  * from track start_date to min(today, end_date),
  * where today is in the user's timezone.
+ * Upcoming tracks (including awaiting_start today tracks) are not loggable yet.
  */
 export function checkDateLoggable(
   date: string,
   startDate: string,
   endDate: string,
-  userTimezone?: string
+  userTimezone?: string,
+  trackStatus?: string
 ): { loggable: boolean; reason?: string } {
+  if (trackStatus === 'upcoming') {
+    return { loggable: false, reason: 'Press Start Track once your activities are ready to begin logging.' }
+  }
   const today = getTodayInTimezone(userTimezone)
   if (date < startDate) {
     return { loggable: false, reason: 'This date is before the track started.' }

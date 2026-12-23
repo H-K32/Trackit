@@ -33,7 +33,15 @@ class TrackController extends Controller
 
     public function store(StoreTrackRequest $request): JsonResponse
     {
-        $track = $request->user()->tracks()->create($request->validated());
+        $data      = $request->validated();
+        $timezone  = $request->user()->timezone ?? 'UTC';
+        $today     = Carbon::now($timezone)->toDateString();
+        $startDate = Carbon::parse($data['start_date'])->toDateString();
+
+        // A track created with today's date waits in upcoming state until the user starts it.
+        $data['awaiting_start'] = ($startDate === $today);
+
+        $track = $request->user()->tracks()->create($data);
         $track->load('user');
 
         return response()->json($this->format($track), 201);
@@ -68,7 +76,15 @@ class TrackController extends Controller
             }
         }
 
-        $track->update($request->validated());
+        $data = $request->validated();
+        if ($track->status === TrackStatus::Upcoming->value && array_key_exists('start_date', $data)) {
+            $timezone  = $track->user->timezone ?? 'UTC';
+            $today     = Carbon::now($timezone)->toDateString();
+            $newStart  = Carbon::parse($data['start_date'])->toDateString();
+            $data['awaiting_start'] = ($newStart === $today);
+        }
+
+        $track->update($data);
         $track->refresh();
 
         return response()->json($this->format($track));
@@ -104,7 +120,10 @@ class TrackController extends Controller
         $timezone = $track->user->timezone ?? 'UTC';
         $today    = Carbon::now($timezone)->toDateString();
 
-        $track->update(['start_date' => $today]);
+        $track->update([
+            'start_date'     => $today,
+            'awaiting_start' => false,
+        ]);
         $track->refresh();
 
         return response()->json($this->format($track));
@@ -168,16 +187,17 @@ class TrackController extends Controller
     private function format(Track $track, bool $withProgress = false): array
     {
         $base = [
-            'id'            => $track->id,
-            'user_id'       => $track->user_id,
-            'name'          => $track->name,
-            'description'   => $track->description,
-            'start_date'    => $track->start_date->toDateString(),
-            'end_date'      => $track->end_date,
-            'duration_days' => $track->duration_days,
-            'status'        => $track->status,
-            'created_at'    => $track->created_at,
-            'updated_at'    => $track->updated_at,
+            'id'             => $track->id,
+            'user_id'        => $track->user_id,
+            'name'           => $track->name,
+            'description'    => $track->description,
+            'start_date'     => $track->start_date->toDateString(),
+            'end_date'       => $track->end_date,
+            'duration_days'  => $track->duration_days,
+            'status'         => $track->status,
+            'awaiting_start' => (bool) $track->awaiting_start,
+            'created_at'     => $track->created_at,
+            'updated_at'     => $track->updated_at,
         ];
 
         if ($withProgress) {

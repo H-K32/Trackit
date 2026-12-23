@@ -14,15 +14,16 @@ class StoreTrackRequest extends FormRequest
 
     public function rules(): array
     {
-        $tomorrow = Carbon::tomorrow($this->user()->timezone)->toDateString();
+        $today = Carbon::now($this->user()->timezone)->toDateString();
 
         return [
-            'name'          => ['required', 'string', 'max:255'],
-            'description'   => ['nullable', 'string'],
-            'start_date'    => ['required', 'date', 'after_or_equal:' . $tomorrow],
-            'duration_days' => ['required', 'integer', 'min:1'],
-            'user_id'       => ['prohibited'],
-            'status'        => ['prohibited'],
+            'name'           => ['required', 'string', 'max:255'],
+            'description'    => ['nullable', 'string'],
+            'start_date'     => ['required', 'date', 'after_or_equal:' . $today],
+            'duration_days'  => ['required', 'integer', 'min:1'],
+            'user_id'        => ['prohibited'],
+            'status'         => ['prohibited'],
+            'awaiting_start' => ['prohibited'],
         ];
     }
 }

@@ -138,16 +138,112 @@ class TrackTest extends TestCase
             ->assertJsonValidationErrors(['start_date']);
     }
 
-    public function test_store_rejects_start_date_of_today(): void
+    public function test_store_accepts_start_date_of_today_and_stays_upcoming_until_started(): void
     {
-        [, $token] = $this->actingAsUser('UTC');
+        Carbon::setTestNow(Carbon::create(2026, 12, 23, 12, 0, 0, 'UTC'));
+        try {
+            [$user, $token] = $this->actingAsUser('UTC');
+            $today = Carbon::today('UTC')->toDateString();
 
-        $this->withHeaders($this->authHeader($token))
-            ->postJson('/api/tracks', $this->validPayload([
-                'start_date' => Carbon::today('UTC')->toDateString(),
-            ]))
-            ->assertStatus(422)
-            ->assertJsonValidationErrors(['start_date']);
+            $res = $this->withHeaders($this->authHeader($token))
+                ->postJson('/api/tracks', $this->validPayload([
+                    'start_date'    => $today,
+                    'duration_days' => 5,
+                ]));
+
+            $res->assertStatus(201)
+                ->assertJsonFragment([
+                    'start_date'     => $today,
+                    'status'         => TrackStatus::Upcoming->value,
+                    'awaiting_start' => true,
+                ]);
+
+            $trackId = $res->json('id');
+
+            // Can add activities while awaiting start
+            $actRes = $this->withHeaders($this->authHeader($token))
+                ->postJson("/api/tracks/{$trackId}/activities", [
+                    'name'          => 'Daily Walk',
+                    'tracking_type' => 'checkbox',
+                    'daily_target'  => 1,
+                    'is_required'   => true,
+                ])
+                ->assertStatus(201);
+
+            $activityId = $actRes->json('id');
+
+            // Cannot log before hitting Start Track
+            $this->withHeaders($this->authHeader($token))
+                ->putJson("/api/tracks/{$trackId}/activities/{$activityId}/logs/{$today}", [
+                    'is_completed' => true,
+                ])
+                ->assertStatus(422)
+                ->assertJsonFragment(['code' => 'log_date_out_of_range']);
+
+            // Hit Start Track -> becomes active immediately and allows logging today
+            $this->withHeaders($this->authHeader($token))
+                ->postJson("/api/tracks/{$trackId}/start")
+                ->assertOk()
+                ->assertJsonFragment([
+                    'start_date'     => $today,
+                    'status'         => TrackStatus::Active->value,
+                    'awaiting_start' => false,
+                ]);
+
+            $this->withHeaders($this->authHeader($token))
+                ->putJson("/api/tracks/{$trackId}/activities/{$activityId}/logs/{$today}", [
+                    'is_completed' => true,
+                ])
+                ->assertStatus(201);
+
+            // After start, adding activities is locked just like before
+            $this->withHeaders($this->authHeader($token))
+                ->postJson("/api/tracks/{$trackId}/activities", [
+                    'name'          => 'Extra Activity',
+                    'tracking_type' => 'checkbox',
+                    'daily_target'  => 1,
+                    'is_required'   => true,
+                ])
+                ->assertStatus(409)
+                ->assertJsonFragment(['code' => 'activities_locked']);
+        } finally {
+            Carbon::setTestNow();
+        }
+    }
+
+    public function test_updating_upcoming_track_start_date_between_today_and_future_toggles_awaiting_start(): void
+    {
+        Carbon::setTestNow(Carbon::create(2026, 12, 23, 12, 0, 0, 'UTC'));
+        try {
+            [, $token] = $this->actingAsUser('UTC');
+            $today     = Carbon::today('UTC')->toDateString();
+            $tomorrow  = Carbon::tomorrow('UTC')->toDateString();
+
+            $created = $this->withHeaders($this->authHeader($token))
+                ->postJson('/api/tracks', $this->validPayload(['start_date' => $tomorrow]))
+                ->assertStatus(201)
+                ->assertJsonFragment(['awaiting_start' => false]);
+
+            $trackId = $created->json('id');
+
+            $this->withHeaders($this->authHeader($token))
+                ->patchJson("/api/tracks/{$trackId}", ['start_date' => $today])
+                ->assertOk()
+                ->assertJsonFragment([
+                    'status'         => TrackStatus::Upcoming->value,
+                    'awaiting_start' => true,
+                ]);
+
+            $this->withHeaders($this->authHeader($token))
+                ->patchJson("/api/tracks/{$trackId}", ['start_date' => $tomorrow])
+                ->assertOk()
+                ->assertJsonFragment([
+                    'status'         => TrackStatus::Upcoming->value,
+                    'awaiting_start' => false,
+                ]);
+        } finally {
+            Carbon::setTestNow();
+        }
     }
 
     public function test_store_accepts_start_date_of_tomorrow(): void

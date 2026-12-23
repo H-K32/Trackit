@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\TrackStatus;
 use App\Http\Requests\DailyLogHistoryRequest;
 use App\Http\Requests\StoreDailyLogRequest;
 use App\Models\Activity;
@@ -178,14 +179,15 @@ class DailyLogController extends Controller
             ], 422);
         }
 
-        // 3. Date window.
+        // 3. Date window (upcoming tracks, including today-dated awaiting_start tracks, cannot be logged yet).
+        $track->loadMissing('user');
         $timezone  = $request->user()->timezone ?? 'UTC';
         $today     = Carbon::now($timezone)->toDateString();
         $start     = $track->start_date->toDateString();
         $end       = $track->end_date;
         $windowEnd = $today < $end ? $today : $end;
 
-        if ($date < $start || $date > $windowEnd) {
+        if ($track->status === TrackStatus::Upcoming->value || $date < $start || $date > $windowEnd) {
             return response()->json([
                 'message' => 'The log date is outside the allowed window for this track.',
                 'code'    => 'log_date_out_of_range',

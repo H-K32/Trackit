@@ -87,8 +87,8 @@ class TrackProgressService
         $today = Carbon::now($tz)->toDateString();
         $start = $track->start_date->toDateString();
 
-        // Date before track starts.
-        if ($date < $start) {
+        // Track has not started yet (or date is before track start_date).
+        if ($track->awaiting_start || $date < $start) {
             return [
                 'day_status'            => 'upcoming',
                 'completion_percentage' => 0.0,
@@ -397,8 +397,8 @@ class TrackProgressService
         foreach ($allDates as $i => $date) {
             $dayNumber = $i + 1;
 
-            if ($date > $today) {
-                // Future day within the track — not yet loggable.
+            if ($trackStatus === TrackStatus::Upcoming->value || $date > $today) {
+                // Upcoming track or future day within the track — not yet loggable.
                 $days[] = [
                     'day_number'            => $dayNumber,
                     'date'                  => $date,
@@ -427,8 +427,8 @@ class TrackProgressService
             ];
         }
 
-        // today field: the current date if it falls within the track, else null.
-        $todayField = ($today >= $startDate && $today <= $endDate) ? $today : null;
+        // today field: the current date if the track is started/within range, else null.
+        $todayField = ($trackStatus !== TrackStatus::Upcoming->value && $today >= $startDate && $today <= $endDate) ? $today : null;
 
         return [
             'track' => [

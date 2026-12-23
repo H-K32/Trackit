@@ -214,7 +214,7 @@ export function ActivityDetail() {
   }
 
   const isUpcoming = track.status === 'upcoming'
-  const loggableCheck = checkDateLoggable(today, track.start_date, track.end_date, user?.timezone)
+  const loggableCheck = checkDateLoggable(today, track.start_date, track.end_date, user?.timezone, track.status)
 
   const handleUpdateSuccess = (updated: ActivityItem) => {
     setActivity(updated)

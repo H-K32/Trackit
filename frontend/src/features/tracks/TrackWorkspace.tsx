@@ -40,7 +40,6 @@ import type { ApiError } from '../../api/client.ts'
 import {
   formatYmd,
   calculateEndDate,
-  getTomorrowInTimezone,
   getTodayInTimezone,
   formatTrackStatus,
 } from '../../utils/date.ts'
@@ -53,7 +52,7 @@ interface EditTrackModalProps {
 }
 
 function EditTrackModal({ track, onClose, onSuccess, userTimezone }: EditTrackModalProps) {
-  const minStartDate = getTomorrowInTimezone(userTimezone)
+  const minStartDate = getTodayInTimezone(userTimezone)
   const isUpcoming = track.status === 'upcoming'
 
   const [name, setName] = useState(track.name)
@@ -678,7 +677,7 @@ export function TrackWorkspace() {
                   display: 'inline-block',
                 }}
               />
-              {formatTrackStatus(track.status, track.start_date)}
+              {formatTrackStatus(track.status, track.start_date, track.awaiting_start)}
             </span>
           </div>
           <h1>{track.name}</h1>

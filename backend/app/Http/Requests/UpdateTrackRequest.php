@@ -16,23 +16,24 @@ class UpdateTrackRequest extends FormRequest
     {
         $track    = $this->route('track');
         $rules    = [
-            'name'          => ['sometimes', 'string', 'max:255'],
-            'description'   => ['nullable', 'string'],
-            'start_date'    => ['sometimes', 'date'],
-            'duration_days' => ['sometimes', 'integer', 'min:1'],
-            'user_id'       => ['prohibited'],
-            'status'        => ['prohibited'],
+            'name'           => ['sometimes', 'string', 'max:255'],
+            'description'    => ['nullable', 'string'],
+            'start_date'     => ['sometimes', 'date'],
+            'duration_days'  => ['sometimes', 'integer', 'min:1'],
+            'user_id'        => ['prohibited'],
+            'status'         => ['prohibited'],
+            'awaiting_start' => ['prohibited'],
         ];
 
-        // Only enforce "tomorrow or later" when the submitted start_date
+        // Only enforce "today or later" when the submitted start_date
         // actually differs from the stored one (compared as Y-m-d strings).
         if ($this->has('start_date') && $track) {
             $stored    = $track->start_date->toDateString();
             $submitted = Carbon::parse($this->input('start_date'))->toDateString();
 
             if ($submitted !== $stored) {
-                $tomorrow = Carbon::tomorrow($this->user()->timezone)->toDateString();
-                $rules['start_date'][] = 'after_or_equal:' . $tomorrow;
+                $today = Carbon::now($this->user()->timezone)->toDateString();
+                $rules['start_date'][] = 'after_or_equal:' . $today;
             }
         }
 
